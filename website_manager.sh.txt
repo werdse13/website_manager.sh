@@ -1,0 +1,25 @@
+#!/bin/bash
+
+INTRANET="/var/www/html/intranet"
+LIVE="/var/www/html/live"
+BACKUPS="/var/www/backups"
+
+
+backup() {
+zip -r $BACKUPS/backup_$(date +%F).zip $INTRANET $LIVE
+}
+
+
+
+
+echo "------------------------------------------"
+echo "Website Manager"
+echo "------------------------------------------"
+echo "1. Backup website"
+
+read -p "Choose an option: " choice
+
+case $choice in
+1) backup ;;
+esac
+done
