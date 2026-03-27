@@ -3,44 +3,83 @@
 INTRANET="/var/www/html/intranet"
 LIVE="/var/www/html/live"
 BACKUPS="/var/www/backups"
-LOGFILE="/var/log/website_managet.log"
+LOGFILE="/var/log/website_manager.log"
 
 lock_site() {
-echo "Locking intranet..."
-chmod -R 555 $INTRANET
-echo "Site locked at $(date)" >> $LOGFILE
+    echo "Locking intranet..."
+    chmod -R 555 $INTRANET
+    echo "Intranet locked"
+    echo "Site locked at $(date)" >> $LOGFILE
 }
 
 unlock_site() {
-echo "Unlocking intranet..."
-chmod -R 774 $INTRANET
-echo "Site unlocked at $(date)" >> $LOGFILE
+    echo "Unlocking intranet..."
+    chmod -R 774 $INTRANET
+    echo "Intranet unlocked"
+    echo "Site unlocked at $(date)" >> $LOGFILE
 }
 
 
 backup() {
     echo "Starting backup..."
-
     lock_site
-
     zip -r $BACKUPS/backup_$(date +%F).zip $INTRANET $LIVE
-
+    echo "Backup Complete"
     echo "Backup completed at $(date)" >> $LOGFILE
-
     unlock_site
 }
 
+transfer() {
+    echo "Starting transfer..."
+    lock_site
+    cp -ru $INTRANET/* $LIVE/
+    echo "Transfer complete"
+    echo "Transfer completed at $(date)" >> $LOGFILE
+    unlock_site
+}
+
+audit_report(){
+    echo "Generating audit report..."
+    REPORT="$BACKUPS/audit_$(date +%F).txt"
+    ausearch -k intranet_changes -ts today > $REPORT
+
+    ausearch -k intranet_changes | aureport -f -i
+
+    echo "Audit report generated at $(date)" >> $LOGFILE
+}
+
+# ARGUMENTS
+if [ "$1" == "backup" ];then
+    backup
+    exit 0
+
+elif [ "$1" == "transfer" ]; then 
+    transfer
+    exit 0
+fi
 
 
-
+while true
+do
 echo "------------------------------------------"
 echo "Website Manager"
 echo "------------------------------------------"
 echo "1. Backup website"
+echo "2. Transfer to live"
+echo "3. Lock website"
+echo "4. Unlock website"
+echo "5. Generate audit report"
+echo "6. Exit"
 
 read -p "Choose an option: " choice
 
 case $choice in
 1) backup ;;
+2) transfer ;;
+3) lock_site ;;
+4) unlock_site ;;
+5) audit_report ;;
+6) echo "Exited"; exit 0 ;;
+*) echo "Invalid input" ;;
 esac
-
+done
